@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Quick Test</title>
+    <style>
+        body { font-family: Arial; margin: 20px; }
+        .success { color: green; font-weight: bold; }
+        .error { color: red; font-weight: bold; }
+        table { border-collapse: collapse; margin: 20px 0; }
+        th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+        th { background: #f0f0f0; }
+    </style>
+</head>
+<body>
+    <h1>Inventory System - Quick Test</h1>
+    
+    <div id="status">Testing API endpoints...</div>
+    
+    <h2>Products Data</h2>
+    <div id="products-status"></div>
+    <table id="products-table">
+        <thead><tr><th>ID</th><th>Name</th><th>Price</th><th>Supplier</th></tr></thead>
+        <tbody id="products-body"></tbody>
+    </table>
+    
+    <h2>Suppliers Data</h2>
+    <div id="suppliers-status"></div>
+    <table id="suppliers-table">
+        <thead><tr><th>ID</th><th>Name</th><th>Email</th></tr></thead>
+        <tbody id="suppliers-body"></tbody>
+    </table>
+    
+    <h2>Inventories Data</h2>
+    <div id="inventories-status"></div>
+    <table id="inventories-table">
+        <thead><tr><th>ID</th><th>Product</th><th>Quantity</th></tr></thead>
+        <tbody id="inventories-body"></tbody>
+    </table>
+    
+    <script>
+        // Get auth token from page (if available)
+        let token = document.querySelector('meta[name="csrf-token"]')?.content;
+        
+        async function testEndpoint(endpoint, bodyId, statusId) {
+            try {
+                const response = await fetch(`/api/${endpoint}`, {
+                    headers: {
+                        'Accept': 'application/json',
+                        'X-CSRF-TOKEN': token || ''
+                    }
+                });
+                
+                if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                
+                const data = await response.json();
+                const records = data.data || [];
+                
+                const statusEl = document.getElementById(statusId);
+                statusEl.innerHTML = `<span class="success">✓ Loaded ${records.length} records</span>`;
+                
+                const tbody = document.getElementById(bodyId);
+                records.slice(0, 5).forEach(record => {
+                    const tr = document.createElement('tr');
+                    if (endpoint === 'products') {
+                        tr.innerHTML = `<td>${record.id}</td><td>${record.name}</td><td>$${record.price}</td><td>${record.supplier?.name || 'N/A'}</td>`;
+                    } else if (endpoint === 'suppliers') {
+                        tr.innerHTML = `<td>${record.id}</td><td>${record.name}</td><td>${record.email}</td>`;
+                    } else if (endpoint === 'inventories') {
+                        tr.innerHTML = `<td>${record.id}</td><td>${record.product?.name || 'N/A'}</td><td>${record.quantity}</td>`;
+                    }
+                    tbody.appendChild(tr);
+                });
+                
+            } catch (error) {
+                document.getElementById(statusId).innerHTML = `<span class="error">✗ Error: ${error.message}</span>`;
+            }
+        }
+        
+        // Test endpoints
+        testEndpoint('products', 'products-body', 'products-status');
+        testEndpoint('suppliers', 'suppliers-body', 'suppliers-status');
+        testEndpoint('inventories', 'inventories-body', 'inventories-status');
+    </script>
+</body>
+</html>
